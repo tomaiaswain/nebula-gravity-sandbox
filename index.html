@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nebula Gravity Sandbox</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { margin: 0; background: #050505; color: #fff; overflow: hidden; font-family: 'Inter', sans-serif; }
+        canvas { display: block; cursor: crosshair; }
+        #ui { position: absolute; top: 20px; left: 20px; pointer-events: none; }
+        .glow { text-shadow: 0 0 10px rgba(255,255,255,0.5); }
+    </style>
+</head>
+<body>
+
+    <div id="ui">
+        <h1 class="text-2xl font-bold glow">Nebula Gravity</h1>
+        <p class="text-sm opacity-70">Click & drag to spawn particles. Particles orbit the center.</p>
+        <div id="count" class="mt-2 text-pink-400 font-mono">Particles: 0</div>
+    </div>
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const countEl = document.getElementById('count');
+        
+        let width, height;
+        let particles = [];
+        const G = 0.5; // Gravitational constant
+        const particlesPerClick = 10;
+
+        class Particle {
+            constructor(x, y, vx, vy) {
+                this.x = x;
+                this.y = y;
+                this.vx = vx;
+                this.vy = vy;
+                this.radius = Math.random() * 2 + 1;
+                this.color = `hsl(${Math.random() * 60 + 280}, 80%, 60%)`;
+                this.life = 1; 
+            }
+
+            update() {
+                // Gravity towards center
+                let dx = width/2 - this.x;
+                let dy = height/2 - this.y;
+                let dist = Math.sqrt(dx*dx + dy*dy);
+                let force = G / (dist * 0.1); 
+                
+                this.vx += force * (dx / dist);
+                this.vy += force * (dy / dist);
+                
+                this.x += this.vx;
+                this.y += this.vy;
+                
+                // Friction
+                this.vx *= 0.99;
+                this.vy *= 0.99;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = this.color;
+                ctx.fill();
+            }
+        }
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resize);
+        window.addEventListener('mousedown', (e) => {
+            for(let i=0; i<particlesPerClick; i++) {
+                particles.push(new Particle(
+                    e.clientX, 
+                    e.clientY, 
+                    (Math.random()-0.5)*5, 
+                    (Math.random()-0.5)*5
+                ));
+            }
+        });
+
+        function animate() {
+            // Semi-transparent clear for trails
+            ctx.fillStyle = 'rgba(5, 5, 5, 0.2)';
+            ctx.fillRect(0, 0, width, height);
+            
+            particles.forEach((p, index) => {
+                p.update();
+                p.draw();
+                
+                // Remove out of bounds
+                if (p.x < 0 || p.x > width || p.y < 0 || p.y > height) {
+                    particles.splice(index, 1);
+                }
+            });
+            
+            countEl.innerText = `Particles: ${particles.length}`;
+            requestAnimationFrame(animate);
+        }
+
+        resize();
+        animate();
+    </script>
+</body>
+</html>
